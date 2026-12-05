@@ -20,7 +20,7 @@ It sends the remote's codes through an IR LED and, with an IR receiver, also fol
 > **Experimental.** Only one unit is confirmed on real hardware, see the table below.
 >
 > - **Heat mode** is experimental and may not work on your unit.
-> - **Newer ESPHome versions** than the one in `uv.lock` are not confirmed yet, see [Compatibility](#compatibility).
+> - **ESPHome versions** other than the ones in the [Compatibility](#compatibility) table are not confirmed yet.
 
 > [!NOTE]
 > This project is **not** affiliated with Frigidaire, the makers of the YK-H/531E remote, ESPHome or Espressif Systems.
@@ -141,13 +141,16 @@ All other options of an ESPHome `climate` are available too.
 
 ## Compatibility
 
-This repository builds against the ESPHome version in `uv.lock` (2026.2.4). The traits are derived from the `climate_ir` base class, so the component does not read its internal `supports_*_` members, which newer ESPHome versions removed.
+This repository builds against the ESPHome version in `uv.lock` (2026.10.2). The traits are derived from the `climate_ir` base class, so the component does not read its internal `supports_*_` members. ESPHome 2026.10 replaced `ClimateIR::supports_heat_` with a mode mask, see the [upstream migration](https://esphome.io/blog/2026/10/21/esphome-2026-10/#climate-ir-mode-storage). See [CHANGELOG.md](CHANGELOG.md) for releases.
 
 | ESPHome | State | Note |
 | --- | --- | --- |
-| 2026.2.4 | ✅ | `esphome compile test_device.yaml` passes |
+| 2026.10.2 | ✅ | `esphome compile test_device.yaml` and `test_device_esp8266.yaml` pass |
+| 2026.2.4 | ✅ | `esphome compile test_device.yaml` passed before the 2026.10 update |
 | 2025.11 | 🧪 | Minimum in `pyproject.toml`, not rebuilt after the latest changes |
 | Newer | 🧪 | Expected to build, not confirmed yet |
+
+ESPHome caches Git sources for one day. If you follow the default branch and want a fix at once, add `refresh: 0s` to the `external_components` entry for one build, or pin a release tag (`github://smazurov/esphome-ykh531e@v2.0.1`). After an upgrade check cool, off and fan, and that a cooling-only configuration does not offer heat.
 
 
 ## Development
