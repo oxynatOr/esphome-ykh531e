@@ -9,6 +9,9 @@ namespace esphome
 
     static const char *const TAG = "ykh531e.climate";
 
+    namespace
+    {
+
     uint8_t encode_temperature_celsius(float temperature)
     {
       if (temperature > YKH531E_TEMP_MAX)
@@ -36,16 +39,21 @@ namespace esphome
       return (uint8_t)roundf(temp_f) + 8; // Apply +8 offset for protocol encoding
     }
 
+    } // namespace
+
     void YKH531EClimate::transmit_state()
     {
       // Protocol constraints:
       // - Auto mode: fan speed should be auto
       // - Dry mode: fan speed should be low
-      // - Fan mode: fan speed cannot be auto, temperature is ignored
+      // - Fan mode: fan speed cannot be auto, temperature field is 0
+      //
+      // Bytes not set below stay 0. The captured example frame of the reference article
+      // has 0xE0 in byte 2 (bits 21-23, unknown); sending 0 works on the tested unit.
       uint8_t ir_message[13] = {0};
 
       // byte 0: preamble
-      ir_message[0] = 0b11000011;
+      ir_message[0] = YKH531E_PREAMBLE;
 
       // byte1: temperature and vertical swing
       // Note: Only vertical swing is supported by hardware
@@ -61,9 +69,8 @@ namespace esphome
       }
 
       // Set temperature based on mode
-      // Fan-only and dry modes don't use temperature, so skip temperature encoding
-      if (this->mode != climate::CLIMATE_MODE_FAN_ONLY && 
-          this->mode != climate::CLIMATE_MODE_DRY)
+      // Fan-only mode has the temperature field set to 0; all other modes send the target
+      if (this->mode != climate::CLIMATE_MODE_FAN_ONLY)
       {
         if (this->transmit_fahrenheit_)
         {
@@ -84,8 +91,7 @@ namespace esphome
       }
       else
       {
-        ESP_LOGV(TAG, "Mode %s doesn't use temperature - skipping temperature encoding", 
-                 this->mode == climate::CLIMATE_MODE_FAN_ONLY ? "FAN_ONLY" : "DRY");
+        ESP_LOGV(TAG, "Fan-only mode doesn't use temperature - skipping temperature encoding");
       }
 
       // byte4: 5 unknown bits and fan speed
@@ -142,13 +148,14 @@ namespace esphome
         ir_message[6] |= YKH531E_MODE_DRY << 5;
         break;
       case climate::CLIMATE_MODE_HEAT:
-        ESP_LOGI(TAG, "Heat mode is experimental and may not work on all units, log an issue to confirm support");
+        ESP_LOGD(TAG, "Heat mode is experimental and may not work on all units, log an issue to confirm support");
         ir_message[6] |= YKH531E_MODE_HEAT << 5;
         break;
       case climate::CLIMATE_MODE_FAN_ONLY:
         ir_message[6] |= YKH531E_MODE_FAN << 5;
         break;
       default:
+        // CLIMATE_MODE_OFF: mode bits stay 0 (auto), the power bit below turns the unit off
         break;
       }
 
@@ -247,6 +254,13 @@ namespace esphome
         return false;
       }
 
+      // validate preamble
+      if (ir_message[0] != YKH531E_PREAMBLE)
+      {
+        ESP_LOGV(TAG, "Preamble fail");
+        return false;
+      }
+
       bool power = (ir_message[9] & 0b00100000) >> 5;
       if (!power)
       {
@@ -254,6 +268,32 @@ namespace esphome
       }
       else
       {
+        // Decode the mode first and reject unknown codes before any state is touched
+        climate::ClimateMode new_mode;
+        uint8_t mode_code = (ir_message[6] & 0b11100000) >> 5;
+        switch (mode_code)
+        {
+        case YKH531E_MODE_AUTO:
+          new_mode = climate::CLIMATE_MODE_AUTO;
+          break;
+        case YKH531E_MODE_COOL:
+          new_mode = climate::CLIMATE_MODE_COOL;
+          break;
+        case YKH531E_MODE_DRY:
+          new_mode = climate::CLIMATE_MODE_DRY;
+          break;
+        case YKH531E_MODE_HEAT:
+          new_mode = climate::CLIMATE_MODE_HEAT;
+          break;
+        case YKH531E_MODE_FAN:
+          new_mode = climate::CLIMATE_MODE_FAN_ONLY;
+          break;
+        default:
+          ESP_LOGV(TAG, "Unknown mode code %d", mode_code);
+          return false;
+        }
+        this->mode = new_mode;
+
         uint8_t vertical_swing = ir_message[1] & 0b00000111;
 
         if (vertical_swing == YKH531E_SWING_ON)
@@ -280,61 +320,57 @@ namespace esphome
         case YKH531E_FAN_SPEED_AUTO:
           this->fan_mode = climate::CLIMATE_FAN_AUTO;
           break;
+        default:
+          ESP_LOGV(TAG, "Unknown fan code %d - keeping current fan mode", fan_speed);
+          break;
         }
 
         this->preset = ir_message[6] & 0b00000100 ? climate::CLIMATE_PRESET_SLEEP : climate::CLIMATE_PRESET_NONE;
 
-        // Parse mode first to determine if temperature should be updated
-        uint8_t mode = (ir_message[6] & 0b11100000) >> 5;
-        switch (mode)
-        {
-        case YKH531E_MODE_AUTO:
-          this->mode = climate::CLIMATE_MODE_AUTO;
-          break;
-        case YKH531E_MODE_COOL:
-          this->mode = climate::CLIMATE_MODE_COOL;
-          break;
-        case YKH531E_MODE_DRY:
-          this->mode = climate::CLIMATE_MODE_DRY;
-          break;
-        case YKH531E_MODE_HEAT:
-          this->mode = climate::CLIMATE_MODE_HEAT;
-          break;
-        case YKH531E_MODE_FAN:
-          this->mode = climate::CLIMATE_MODE_FAN_ONLY;
-          break;
-        }
-
-        // Only update temperature for modes that use temperature control
-        // Fan-only and dry modes don't use temperature
-        if (this->mode != climate::CLIMATE_MODE_FAN_ONLY && 
-            this->mode != climate::CLIMATE_MODE_DRY)
+        // Fan-only mode has the temperature field set to 0, all other modes carry a target
+        if (new_mode != climate::CLIMATE_MODE_FAN_ONLY)
         {
           // Check if temperature is in Fahrenheit (bit 49 = byte 6, bit 1)
           bool fahrenheit = (ir_message[6] & 0b00000010) >> 1;
+          bool temp_valid = true;
+          float temp_c = 0.0f;
 
           if (fahrenheit)
           {
             // Fahrenheit temperature is in bits 81-87 (byte 10, bits 1-7)
-            uint8_t temp_f = (ir_message[10] & 0b11111110) >> 1;
-            // Protocol stores F temp with -8 offset (not +8 as documented)
-            temp_f -= 8; // Convert from protocol value to actual Fahrenheit
-            // Convert to Celsius for ESPHome
-            this->target_temperature = (temp_f - 32) * 5.0 / 9.0;
-            ESP_LOGV(TAG, "Temperature: %d°F = %.1f°C", temp_f, this->target_temperature);
+            uint8_t raw_f = (ir_message[10] & 0b11111110) >> 1;
+            // The protocol value is the Fahrenheit temperature + 8, subtract it again
+            if (raw_f < 8)
+            {
+              temp_valid = false;
+            }
+            else
+            {
+              uint8_t temp_f = raw_f - 8;
+              // Convert to whole degrees Celsius for ESPHome (matches the 1 degree step)
+              temp_c = roundf((temp_f - 32) * 5.0f / 9.0f);
+              ESP_LOGV(TAG, "Temperature: %d°F = %.1f°C", temp_f, temp_c);
+            }
           }
           else
           {
             // Celsius temperature is in bits 11-15 (byte 1, bits 3-7)
-            uint8_t temp_c = decode_temperature_celsius((ir_message[1] & 0b11111000) >> 3);
+            temp_c = decode_temperature_celsius((ir_message[1] & 0b11111000) >> 3);
+            ESP_LOGV(TAG, "Temperature: %.0f°C", temp_c);
+          }
+
+          if (temp_valid && temp_c >= YKH531E_TEMP_MIN && temp_c <= YKH531E_TEMP_MAX)
+          {
             this->target_temperature = temp_c;
-            ESP_LOGV(TAG, "Temperature: %d°C", temp_c);
+          }
+          else
+          {
+            ESP_LOGV(TAG, "Temperature out of range - keeping current setting");
           }
         }
         else
         {
-          ESP_LOGV(TAG, "Mode %s doesn't use temperature - preserving current setting", 
-                   this->mode == climate::CLIMATE_MODE_FAN_ONLY ? "FAN_ONLY" : "DRY");
+          ESP_LOGV(TAG, "Fan-only mode doesn't use temperature - preserving current setting");
         }
       }
 

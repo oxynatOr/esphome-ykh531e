@@ -51,7 +51,7 @@ Tested a unit that is not in the table, also when everything worked? Please [ope
 | Fan speed: auto, low, medium, high | Protocol constraints are enforced |
 | Swing | Vertical only, the hardware has no horizontal swing |
 | Preset: sleep | |
-| Receive from the original remote | Needs a `remote_receiver` |
+| Receive from the original remote | Needs a `remote_receiver` and `receiver_id` on the climate |
 | Current temperature and humidity | Through the `sensor` and `humidity_sensor` options of `climate_ir` |
 
 The original author tested the component on one unit (see [Supported devices](#supported-devices)); which single features were checked there is not recorded. A report per feature is welcome.
@@ -61,8 +61,12 @@ The rules the component enforces when it sends:
 | Mode | Rule |
 | --- | --- |
 | Auto | Fan speed is auto |
-| Dry | Fan speed is low |
+| Dry | Fan speed is low, the temperature is sent |
 | Fan only | Fan speed is never auto, the temperature is not sent |
+
+The fan speed a rule forces stays in the climate entity. After dry mode the fan is low until you change it, also when you go back to cool.
+
+The frame bytes the component does not know are sent as 0. The example frame of the [reference article](https://blog.spans.fi/2024/04/16/reverse-engineering-the-yk-h531e-ac-remote-control-ir-protocol.html) has `0xE0` in byte 2 (bits 21-23, unknown). This works on the tested unit, but if your unit ignores commands, compare a frame of your remote (`dump: all`) with the log of the component and report the difference.
 
 
 ## What you need
@@ -94,10 +98,12 @@ remote_transmitter:
 # Optional: update the climate entity when the original remote is used
 remote_receiver:
   pin: GPIO27
+  id: ir_receiver
 
 climate:
   - platform: ykh531e
     name: "AC Unit"
+    receiver_id: ir_receiver  # without this line the receiver is not used
 ```
 
 **3. Compile and flash** as usual, then control the unit from Home Assistant.
@@ -135,11 +141,12 @@ All other options of an ESPHome `climate` are available too.
 
 ## Compatibility
 
-This repository builds against the ESPHome version in `uv.lock` (2025.11). The traits are derived from the `climate_ir` base class, so the component does not read its internal `supports_*_` members, which newer ESPHome versions removed.
+This repository builds against the ESPHome version in `uv.lock` (2026.2.4). The traits are derived from the `climate_ir` base class, so the component does not read its internal `supports_*_` members, which newer ESPHome versions removed.
 
 | ESPHome | State | Note |
 | --- | --- | --- |
-| 2025.11 | ✅ | `esphome compile test_device.yaml` passes |
+| 2026.2.4 | ✅ | `esphome compile test_device.yaml` passes |
+| 2025.11 | 🧪 | Minimum in `pyproject.toml`, not rebuilt after the latest changes |
 | Newer | 🧪 | Expected to build, not confirmed yet |
 
 

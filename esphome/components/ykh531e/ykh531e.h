@@ -41,6 +41,9 @@ namespace esphome
     static const uint32_t YKH531E_ZERO_SPACE = 600;
     static const uint32_t YKH531E_ONE_SPACE = 1700;
 
+    // First byte of every frame (identifies the remote/unit family)
+    static const uint8_t YKH531E_PREAMBLE = 0b11000011;
+
     /********************************************************************************
      *
      * YK-H/531E codes

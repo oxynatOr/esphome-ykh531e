@@ -14,9 +14,10 @@ This is an ESPHome custom component for the YKH531E air conditioner remote contr
 - Run Python commands: `uv run <command>`
 
 ### ESPHome Testing
-- Test the component: `uv run esphome compile test_device.yaml`
-- Upload to device: `uv run esphome upload test_device.yaml`
-- View logs: `uv run esphome logs test_device.yaml`
+- Build in Docker with named cache volumes (never `--no-cache`, never prune or delete the volumes). Mount the project read-only and work on a copy inside the container:
+  `docker run --rm -v "${PWD}:/src:ro" -v ykh531e-esphome-cache:/cache ghcr.io/esphome/esphome sh -c "cp -r /src /build && cd /build && esphome compile test_device.yaml"`
+  (set `PLATFORMIO_CORE_DIR=/cache/platformio` and `ESPHOME_DATA_DIR=/cache/data` inside the container so the toolchains land in the volume)
+- Upload and logs need the device and are run by the user: `uv run esphome upload test_device.yaml`, `uv run esphome logs test_device.yaml`
 
 ### Type Checking
 - Run type checking: `uv run pyright` (configured with relaxed rules in pyproject.toml)
@@ -52,7 +53,7 @@ The component extends `climate_ir::ClimateIR` base class and implements the YKH5
 - Packages the component for distribution
 - Includes C++ source files in wheel
 - Configured for Python 3.12+
-- ESPHome 2025.6.1+ dependency
+- ESPHome 2025.11+ dependency (`uv.lock` pins 2026.2.4)
 
 ## Component Usage
 

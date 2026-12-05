@@ -43,8 +43,10 @@ remote_transmitter:
 remote_receiver:
   - pin: GPIO27
     dump: all
+    id: ir_receiver
 
 climate:
   - platform: ykh531e
     name: "YKH531E Climate"
     transmitter_id: ir_transmitter
+    receiver_id: ir_receiver
