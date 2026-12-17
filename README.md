@@ -94,6 +94,7 @@ See [ESPHome External Components](https://esphome.io/components/external_compone
 remote_transmitter:
   pin: GPIO14
   carrier_duty_percent: 50%
+  non_blocking: true  # ESP32 only: do not stall the main loop while a frame is sent
 
 # Optional: update the climate entity when the original remote is used
 remote_receiver:
@@ -141,13 +142,14 @@ All other options of an ESPHome `climate` are available too.
 
 ## Compatibility
 
-This repository builds against the ESPHome version in `uv.lock` (2026.10.2). The traits are derived from the `climate_ir` base class, so the component does not read its internal `supports_*_` members. ESPHome 2026.10 replaced `ClimateIR::supports_heat_` with a mode mask, see the [upstream migration](https://esphome.io/blog/2026/10/21/esphome-2026-10/#climate-ir-mode-storage). See [CHANGELOG.md](CHANGELOG.md) for releases.
+This repository builds against the ESPHome version in `uv.lock` (2026.10.2), and was also built with 2026.12. The traits are derived from the `climate_ir` base class, so the component does not read its internal `supports_*_` members. ESPHome 2026.10 replaced `ClimateIR::supports_heat_` with a mode mask, see the [upstream migration](https://esphome.io/blog/2026/10/21/esphome-2026-10/#climate-ir-mode-storage). See [CHANGELOG.md](CHANGELOG.md) for releases.
 
 | ESPHome | State | Note |
 | --- | --- | --- |
+| 2026.12.0, 2026.12.1 | ✅ | `esphome compile test_device.yaml` and `test_device_esp8266.yaml` pass |
 | 2026.10.2 | ✅ | `esphome compile test_device.yaml` and `test_device_esp8266.yaml` pass |
 | 2026.2.4 | ✅ | `esphome compile test_device.yaml` passed before the 2026.10 update |
-| 2025.11 | 🧪 | Minimum in `pyproject.toml`, not rebuilt after the latest changes |
+| 2025.11.0 | ✅ | Minimum version, both configurations pass. `test_device.yaml` only without its `build_flags`, which this version does not know |
 | Newer | 🧪 | Expected to build, not confirmed yet |
 
 ESPHome caches Git sources for one day. If you follow the default branch and want a fix at once, add `refresh: 0s` to the `external_components` entry for one build, or pin a release tag (`github://smazurov/esphome-ykh531e@v2.0.1`). After an upgrade check cool, off and fan, and that a cooling-only configuration does not offer heat.

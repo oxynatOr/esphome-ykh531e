@@ -7,12 +7,16 @@
 - Receive: check the preamble byte, reject unknown mode codes before changing any
   state, ignore out-of-range temperatures (including a Fahrenheit underflow) and round
   Fahrenheit targets to whole degrees Celsius.
+- Receive: ignore frames with a mode that is disabled by `supports_cool` or
+  `supports_heat`, and check the frame length before looking for an inverted signal.
 - Dry mode now sends and reads the target temperature; only fan-only sends 0.
 
 ### Changed
 
 - Heat-mode notice is logged at debug level instead of info.
-- `test_device.yaml` sets `receiver_id`, so the receive path is part of the test build.
+- `test_device.yaml` sets `receiver_id`, so the receive path is part of the test build,
+  and uses `esphome: build_flags` instead of the deprecated `platformio_options`.
+- Compiler warnings fixed, transmit buffer is reserved up front.
 
 ## [2.0.1](https://github.com/smazurov/esphome-ykh531e/releases/tag/v2.0.1)
 

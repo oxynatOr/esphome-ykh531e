@@ -30,7 +30,7 @@ namespace esphome
     uint8_t encode_temperature_fahrenheit(float temperature_c)
     {
       // Convert Celsius to Fahrenheit and apply offset for protocol
-      float temp_f = temperature_c * 9.0 / 5.0 + 32.0;
+      float temp_f = temperature_c * 9.0f / 5.0f + 32.0f;
       // Clamp to valid Fahrenheit range (60-90°F)
       if (temp_f > 90.0f)
         temp_f = 90.0f;
@@ -86,7 +86,7 @@ namespace esphome
         {
           ESP_LOGV(TAG, "Transmitting in Celsius mode");
           // Celsius mode - use Celsius field only
-          ir_message[1] |= encode_temperature_celsius(this->target_temperature) << 3;
+          ir_message[1] |= static_cast<uint8_t>(encode_temperature_celsius(this->target_temperature) << 3);
         }
       }
       else
@@ -177,6 +177,8 @@ namespace esphome
       auto *data = transmit.get_data();
 
       data->set_carrier_frequency(YKH531E_IR_FREQUENCY);
+      // header, 13 * 8 bits and footer, each a mark and a space
+      data->reserve(2 + 13 * 8 * 2 + 2);
 
       // header
       data->item(YKH531E_HEADER_MARK, YKH531E_HEADER_SPACE);
@@ -201,11 +203,8 @@ namespace esphome
       // validate header
       if (!data.expect_item(YKH531E_HEADER_MARK, YKH531E_HEADER_SPACE))
       {
-        // Check if signal might be inverted
-        int32_t raw_mark = data.peek(0);
-        int32_t raw_space = data.peek(1);
-
-        if (raw_mark < 0 && raw_space > 0)
+        // Check if signal might be inverted (peek() does not check the length itself)
+        if (data.is_valid(1) && data.peek(0) < 0 && data.peek(1) > 0)
         {
           ESP_LOGW(TAG, "Header fail - received inverted signal. "
                         "Try adding 'inverted: true' to your remote_receiver pin configuration.");
@@ -290,6 +289,12 @@ namespace esphome
           break;
         default:
           ESP_LOGV(TAG, "Unknown mode code %d", mode_code);
+          return false;
+        }
+        // Do not publish a mode the entity does not offer (supports_cool / supports_heat)
+        if (!this->traits().supports_mode(new_mode))
+        {
+          ESP_LOGV(TAG, "Mode code %d is not enabled in the configuration", mode_code);
           return false;
         }
         this->mode = new_mode;
@@ -385,11 +390,11 @@ namespace esphome
       auto traits = climate_ir::ClimateIR::traits();
 
       climate::ClimateModeMask modes;
-      for (auto mode : {climate::CLIMATE_MODE_OFF, climate::CLIMATE_MODE_COOL, climate::CLIMATE_MODE_HEAT,
+      for (auto candidate : {climate::CLIMATE_MODE_OFF, climate::CLIMATE_MODE_COOL, climate::CLIMATE_MODE_HEAT,
                         climate::CLIMATE_MODE_DRY, climate::CLIMATE_MODE_FAN_ONLY})
       {
-        if (traits.supports_mode(mode))
-          modes.insert(mode);
+        if (traits.supports_mode(candidate))
+          modes.insert(candidate);
       }
       modes.insert(climate::CLIMATE_MODE_AUTO);
       traits.set_supported_modes(modes);
