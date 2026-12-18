@@ -73,7 +73,7 @@ The frame bytes the component does not know are sent as 0. The example frame of 
 
 - An air conditioner with the **YK-H/531E** remote.
 - An **ESP32** with an **IR LED** and a driver for it (`remote_transmitter`). An **IR receiver** is optional (`remote_receiver`).
-- **ESPHome** 2025.11 or newer, or the ESPHome Docker image.
+- **ESPHome** 2026.12.0 or newer, or the ESPHome Docker image.
 
 
 ## Quick start
@@ -142,15 +142,13 @@ All other options of an ESPHome `climate` are available too.
 
 ## Compatibility
 
-This repository builds against the ESPHome version in `uv.lock` (2026.10.2), and was also built with 2026.12. The traits are derived from the `climate_ir` base class, so the component does not read its internal `supports_*_` members. ESPHome 2026.10 replaced `ClimateIR::supports_heat_` with a mode mask, see the [upstream migration](https://esphome.io/blog/2026/10/21/esphome-2026-10/#climate-ir-mode-storage). See [CHANGELOG.md](CHANGELOG.md) for releases.
+This repository builds against the ESPHome version in `uv.lock` (2026.12.1). The traits are derived from the `climate_ir` base class, so the component does not read its internal `supports_*_` members. ESPHome 2026.10 replaced `ClimateIR::supports_heat_` with a mode mask, see the [upstream migration](https://esphome.io/blog/2026/10/21/esphome-2026-10/#climate-ir-mode-storage). See [CHANGELOG.md](CHANGELOG.md) for releases.
 
 | ESPHome | State | Note |
 | --- | --- | --- |
 | 2026.12.0, 2026.12.1 | ✅ | `esphome compile test_device.yaml` and `test_device_esp8266.yaml` pass |
-| 2026.10.2 | ✅ | `esphome compile test_device.yaml` and `test_device_esp8266.yaml` pass |
-| 2026.2.4 | ✅ | `esphome compile test_device.yaml` passed before the 2026.10 update |
-| 2025.11.0 | ✅ | Minimum version, both configurations pass. `test_device.yaml` only without its `build_flags`, which this version does not know |
 | Newer | 🧪 | Expected to build, not confirmed yet |
+| Older than 2026.12.0 | ❌ | Not supported any more, update ESPHome |
 
 ESPHome caches Git sources for one day. If you follow the default branch and want a fix at once, add `refresh: 0s` to the `external_components` entry for one build, or pin a release tag (`github://smazurov/esphome-ykh531e@v2.0.1`). After an upgrade check cool, off and fan, and that a cooling-only configuration does not offer heat.
 

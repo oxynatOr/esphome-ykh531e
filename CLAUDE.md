@@ -54,7 +54,7 @@ The component extends `climate_ir::ClimateIR` base class and implements the YKH5
 - Packages the component for distribution
 - Includes C++ source files in wheel
 - Configured for Python 3.12+
-- ESPHome 2025.11+ dependency (`uv.lock` pins 2026.10.2)
+- ESPHome 2026.12.0+ dependency (`uv.lock` pins 2026.12.1)
 
 ## Component Usage
 

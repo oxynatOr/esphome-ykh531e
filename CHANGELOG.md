@@ -13,6 +13,8 @@
 
 ### Changed
 
+- Require ESPHome 2026.12.0 or newer (was 2025.11.0). The locked ESPHome is 2026.12.1. The
+  `uv` environments exclude Intel macOS, where ESPHome 2026.12 has conflicting `cryptography` pins.
 - Heat-mode notice is logged at debug level instead of info.
 - `test_device.yaml` sets `receiver_id`, so the receive path is part of the test build,
   and uses `esphome: build_flags` instead of the deprecated `platformio_options`.
