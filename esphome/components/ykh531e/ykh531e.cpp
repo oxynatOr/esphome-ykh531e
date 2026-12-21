@@ -32,10 +32,10 @@ namespace esphome
       // Convert Celsius to Fahrenheit and apply offset for protocol
       float temp_f = temperature_c * 9.0f / 5.0f + 32.0f;
       // Clamp to valid Fahrenheit range (60-90°F)
-      if (temp_f > 90.0f)
-        temp_f = 90.0f;
-      if (temp_f < 60.0f)
-        temp_f = 60.0f;
+      if (temp_f > YKH531E_TEMP_MAX_F)
+        temp_f = YKH531E_TEMP_MAX_F;
+      if (temp_f < YKH531E_TEMP_MIN_F)
+        temp_f = YKH531E_TEMP_MIN_F;
       return (uint8_t)roundf(temp_f) + 8; // Apply +8 offset for protocol encoding
     }
 
@@ -48,8 +48,7 @@ namespace esphome
       // - Dry mode: fan speed should be low
       // - Fan mode: fan speed cannot be auto, temperature field is 0
       //
-      // Bytes not set below stay 0. The captured example frame of the reference article
-      // has 0xE0 in byte 2 (bits 21-23, unknown); sending 0 works on the tested unit.
+      // Bytes not set below stay 0.
       uint8_t ir_message[13] = {0};
 
       // byte 0: preamble
@@ -67,6 +66,9 @@ namespace esphome
         ir_message[1] |= YKH531E_SWING_OFF;
         break;
       }
+
+      // byte2: 5 unknown bits and horizontal swing. 0 would mean "on", so always send "off" like the remote
+      ir_message[2] = static_cast<uint8_t>(YKH531E_SWING_HORIZONTAL_OFF << 5);
 
       // Set temperature based on mode
       // Fan-only mode has the temperature field set to 0; all other modes send the target
@@ -337,34 +339,29 @@ namespace esphome
         {
           // Check if temperature is in Fahrenheit (bit 49 = byte 6, bit 1)
           bool fahrenheit = (ir_message[6] & 0b00000010) >> 1;
-          bool temp_valid = true;
-          float temp_c = 0.0f;
+          bool temp_valid;
+          float temp_c;
 
           if (fahrenheit)
           {
             // Fahrenheit temperature is in bits 81-87 (byte 10, bits 1-7)
             uint8_t raw_f = (ir_message[10] & 0b11111110) >> 1;
             // The protocol value is the Fahrenheit temperature + 8, subtract it again
-            if (raw_f < 8)
-            {
-              temp_valid = false;
-            }
-            else
-            {
-              uint8_t temp_f = raw_f - 8;
-              // Convert to whole degrees Celsius for ESPHome (matches the 1 degree step)
-              temp_c = roundf((temp_f - 32) * 5.0f / 9.0f);
-              ESP_LOGV(TAG, "Temperature: %d°F = %.1f°C", temp_f, temp_c);
-            }
+            int temp_f = raw_f - 8;
+            temp_valid = temp_f >= YKH531E_TEMP_MIN_F && temp_f <= YKH531E_TEMP_MAX_F;
+            // Do not round: whole degrees Celsius would turn 74°F into 73°F on the next transmit
+            temp_c = (temp_f - 32) * 5.0f / 9.0f;
+            ESP_LOGV(TAG, "Temperature: %d°F = %.1f°C", temp_f, temp_c);
           }
           else
           {
             // Celsius temperature is in bits 11-15 (byte 1, bits 3-7)
             temp_c = decode_temperature_celsius((ir_message[1] & 0b11111000) >> 3);
+            temp_valid = temp_c >= YKH531E_TEMP_MIN && temp_c <= YKH531E_TEMP_MAX;
             ESP_LOGV(TAG, "Temperature: %.0f°C", temp_c);
           }
 
-          if (temp_valid && temp_c >= YKH531E_TEMP_MIN && temp_c <= YKH531E_TEMP_MAX)
+          if (temp_valid)
           {
             this->target_temperature = temp_c;
           }

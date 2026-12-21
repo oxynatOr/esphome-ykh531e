@@ -20,6 +20,11 @@ This is an ESPHome custom component for the YKH531E air conditioner remote contr
 - Also compile `test_device_esp8266.yaml` (ESP01 1 MB, heat disabled and enabled) the same way
 - Upload and logs need the device and are run by the user: `uv run esphome upload test_device.yaml`, `uv run esphome logs test_device.yaml`
 
+### Codec Test
+- Host test of the IR encoder/decoder against stubs in `tests/stubs` (seconds, no toolchain):
+  `docker run --rm --entrypoint sh -v "${PWD}:/src:ro" ghcr.io/esphome/esphome:2026.12.1 /src/tests/run.sh`
+- Run it after every change to `ykh531e.cpp` or `ykh531e.h`; it does not replace the compile of both test devices
+
 ### Type Checking
 - Run type checking: `uv run pyright` (configured with relaxed rules in pyproject.toml)
 

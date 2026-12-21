@@ -66,7 +66,7 @@ The rules the component enforces when it sends:
 
 The fan speed a rule forces stays in the climate entity. After dry mode the fan is low until you change it, also when you go back to cool.
 
-The frame bytes the component does not know are sent as 0. The example frame of the [reference article](https://blog.spans.fi/2024/04/16/reverse-engineering-the-yk-h531e-ac-remote-control-ir-protocol.html) has `0xE0` in byte 2 (bits 21-23, unknown). This works on the tested unit, but if your unit ignores commands, compare a frame of your remote (`dump: all`) with the log of the component and report the difference.
+The frame bits the component does not know are sent as 0. Horizontal swing (byte 2, bits 21-23) is always sent as off (`0xE0`), like the remote does. If your unit ignores commands, compare a frame of your remote (`dump: all`) with the log of the component and report the difference.
 
 
 ## What you need
@@ -159,6 +159,13 @@ ESPHome caches Git sources for one day. If you follow the default branch and wan
 uv sync                                       # install dependencies
 uv run esphome compile test_device.yaml       # compile the test configuration
 uv run pyright                                # type check
+sh tests/run.sh                               # test the encoder and decoder, needs only g++
+```
+
+Without a local g++, run the test in the ESPHome image:
+
+```bash
+docker run --rm --entrypoint sh -v "${PWD}:/src:ro" ghcr.io/esphome/esphome:2026.12.1 /src/tests/run.sh
 ```
 
 The component lives in [`esphome/components/ykh531e`](esphome/components/ykh531e): `climate.py` is the ESPHome schema, `ykh531e.h` has the protocol constants, `ykh531e.cpp` the encoder and decoder.
@@ -169,7 +176,7 @@ The component lives in [`esphome/components/ykh531e`](esphome/components/ykh531e
 Your unit works, or it does not? Please tell us.
 
 - [Open an issue](https://github.com/smazurov/esphome-ykh531e/issues) with your unit, your ESPHome version and the log, also when it worked. Heat mode reports are especially useful.
-- Code and docs are welcome. Compile `test_device.yaml` before you send a pull request and say what you tested on a real unit and what you did not.
+- Code and docs are welcome. Run `tests/run.sh` and compile `test_device.yaml` before you send a pull request and say what you tested on a real unit and what you did not.
 
 > [!CAUTION]
 > Please do not attach a `secrets.yaml` or logs with your Wi-Fi password to an issue.
