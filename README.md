@@ -19,7 +19,7 @@ It sends the remote's codes through an IR LED and, with an IR receiver, also fol
 > [!WARNING]
 > **Experimental.** Only one unit is confirmed on real hardware, see the table below.
 >
-> - **Heat mode** is experimental and may not work on your unit.
+> - **Heat mode** is experimental and may not work on your unit. It is off by default, set `supports_heat: true` to try it.
 > - **ESPHome versions** other than the ones in the [Compatibility](#compatibility) table are not confirmed yet.
 
 > [!NOTE]
@@ -98,7 +98,9 @@ remote_transmitter:
 
 # Optional: update the climate entity when the original remote is used
 remote_receiver:
-  pin: GPIO27
+  pin:
+    number: GPIO27
+    inverted: true  # common receivers (TSOP, VS1838) pull the pin low on a signal
   id: ir_receiver
 
 climate:
@@ -127,7 +129,7 @@ climate:
 | Option | Default | What it does |
 | --- | --- | --- |
 | `supports_cool` | `true` | Offer cool mode. From `climate_ir` |
-| `supports_heat` | `true` | Offer heat mode (experimental). From `climate_ir` |
+| `supports_heat` | `false` | Offer heat mode (experimental), only for units that can heat |
 | `use_fahrenheit` | `false` | Send the temperature in the Fahrenheit field instead of the Celsius one |
 | `sensor` | none | Sensor for the current temperature. From `climate_ir` |
 | `humidity_sensor` | none | Sensor for the current humidity. From `climate_ir` |

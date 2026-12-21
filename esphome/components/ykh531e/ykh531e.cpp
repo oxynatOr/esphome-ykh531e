@@ -296,7 +296,8 @@ namespace esphome
         // Do not publish a mode the entity does not offer (supports_cool / supports_heat)
         if (!this->traits().supports_mode(new_mode))
         {
-          ESP_LOGV(TAG, "Mode code %d is not enabled in the configuration", mode_code);
+          ESP_LOGW(TAG, "Remote frame ignored, the shown state may be outdated: set '%s: true' to follow this mode",
+                   new_mode == climate::CLIMATE_MODE_HEAT ? "supports_heat" : "supports_cool");
           return false;
         }
         this->mode = new_mode;

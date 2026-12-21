@@ -38,7 +38,9 @@ remote_transmitter:
     id: ir_transmitter
 
 remote_receiver:
-  - pin: GPIO27
+  - pin:
+      number: GPIO27
+      inverted: true
     dump: all
     id: ir_receiver
 

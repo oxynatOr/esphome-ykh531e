@@ -14,7 +14,11 @@
 
 ### Changed
 
-- Require ESPHome 2026.12.0 or newer (was 2025.11.0). The locked ESPHome is 2026.12.1. The
+- **Breaking:** `supports_heat` is now `false` by default, because heat mode is experimental
+  and missing on cooling-only units. Set `supports_heat: true` if your unit can heat.
+- Receive: a frame with a disabled mode is now logged as a warning that names the option.
+- Require ESPHome 2026.12.0 or newer (was 2025.11.0); older versions are rejected when the
+  configuration is validated. The locked ESPHome is 2026.12.1. The
   `uv` environments exclude Intel macOS, where ESPHome 2026.12 has conflicting `cryptography` pins.
 - Heat-mode notice is logged at debug level instead of info.
 - `test_device.yaml` sets `receiver_id`, so the receive path is part of the test build,
@@ -24,6 +28,8 @@
 ### Development
 
 - Add a host test for the IR encoder and decoder (`tests/run.sh`).
+- Add a GitHub Actions workflow with the codec test and both test builds.
+- README and `test_device.yaml`: set `inverted: true` on the receiver pin.
 
 ## [2.0.1](https://github.com/smazurov/esphome-ykh531e/releases/tag/v2.0.1)
 
