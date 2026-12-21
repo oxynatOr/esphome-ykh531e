@@ -1,12 +1,9 @@
 esphome:
   name: test-ykh531e
   friendly_name: YKH531E Test Device
-  platformio_options:
-    build_flags:
-      - "-Werror=deprecated-declarations"
-    # Comment out build_unflags to allow building despite deprecation warnings
-    build_unflags:
-      - "-Wno-error=deprecated-declarations"
+  # Comment out to allow building despite deprecation warnings
+  build_flags:
+    - "-Werror=deprecated-declarations"
 
 esp32:
   board: esp32dev
@@ -41,10 +38,14 @@ remote_transmitter:
     id: ir_transmitter
 
 remote_receiver:
-  - pin: GPIO27
+  - pin:
+      number: GPIO27
+      inverted: true
     dump: all
+    id: ir_receiver
 
 climate:
   - platform: ykh531e
     name: "YKH531E Climate"
     transmitter_id: ir_transmitter
+    receiver_id: ir_receiver

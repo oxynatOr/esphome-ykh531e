@@ -41,6 +41,9 @@ namespace esphome
     static const uint32_t YKH531E_ZERO_SPACE = 600;
     static const uint32_t YKH531E_ONE_SPACE = 1700;
 
+    // First byte of every frame (identifies the remote/unit family)
+    static const uint8_t YKH531E_PREAMBLE = 0b11000011;
+
     /********************************************************************************
      *
      * YK-H/531E codes
@@ -53,6 +56,8 @@ namespace esphome
 
     static const uint8_t YKH531E_SWING_ON = 0b000;
     static const uint8_t YKH531E_SWING_OFF = 0b111;
+    // Horizontal swing (SwingH in IRremoteESP8266) uses the same codes; the remote always sends "off"
+    static const uint8_t YKH531E_SWING_HORIZONTAL_OFF = 0b111;
 
     static const uint8_t YKH531E_MODE_AUTO = 0b000;
     static const uint8_t YKH531E_MODE_COOL = 0b001;
@@ -64,6 +69,8 @@ namespace esphome
     static const float YKH531E_TEMP_MIN = 16.0f;
     static const float YKH531E_TEMP_MAX = 32.0f;
     static const float YKH531E_TEMP_INC = 1.0f;
+    static const uint8_t YKH531E_TEMP_MIN_F = 60;
+    static const uint8_t YKH531E_TEMP_MAX_F = 90;
 
     /// YKH531E Climate IR remote control
     /// Note: Only vertical swing is supported by the hardware

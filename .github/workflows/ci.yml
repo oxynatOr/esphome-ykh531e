@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Keep in step with the ESPHome version in uv.lock
+  ESPHOME_IMAGE: ghcr.io/esphome/esphome:2026.12.1
+
+jobs:
+  codec:
+    name: Codec test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker run --rm --entrypoint sh -v "$PWD:/src:ro" "$ESPHOME_IMAGE" /src/tests/run.sh
+
+  compile:
+    name: Compile ${{ matrix.config }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        config: [test_device, test_device_esp8266]
+    steps:
+      - uses: actions/checkout@v7
+      - run: >-
+          docker run --rm --entrypoint sh -v "$PWD:/src:ro" "$ESPHOME_IMAGE"
+          -c "cp -r /src /build && cd /build && esphome compile ${{ matrix.config }}.yaml"

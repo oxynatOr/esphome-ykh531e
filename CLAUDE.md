@@ -14,9 +14,19 @@ This is an ESPHome custom component for the YKH531E air conditioner remote contr
 - Run Python commands: `uv run <command>`
 
 ### ESPHome Testing
-- Test the component: `uv run esphome compile test_device.yaml`
-- Upload to device: `uv run esphome upload test_device.yaml`
-- View logs: `uv run esphome logs test_device.yaml`
+- Build in Docker with named cache volumes (never `--no-cache`, never prune or delete the volumes). Mount the project read-only and work on a copy inside the container:
+  `docker run --rm --entrypoint sh -v "${PWD}:/src:ro" -v ykh531e-esphome-cache:/cache -e PLATFORMIO_CORE_DIR=/cache/platformio -e ESPHOME_DATA_DIR=/cache/data ghcr.io/esphome/esphome:2026.12.1 -c "cp -r /src /build && cd /build && esphome compile test_device.yaml"`
+- Always name the image tag (the version in `uv.lock`): a local `latest` can be older than the required ESPHome. The same tag is in `.github/workflows/ci.yml` and the README
+- Also compile `test_device_esp8266.yaml` (ESP01 1 MB, heat disabled and enabled) the same way
+- Upload and logs need the device and are run by the user: `uv run esphome upload test_device.yaml`, `uv run esphome logs test_device.yaml`
+
+### Codec Test
+- Host test of the IR encoder/decoder against stubs in `tests/stubs` (seconds, no toolchain):
+  `docker run --rm --entrypoint sh -v "${PWD}:/src:ro" ghcr.io/esphome/esphome:2026.12.1 /src/tests/run.sh`
+- Run it after every change to `ykh531e.cpp` or `ykh531e.h`; it does not replace the compile of both test devices
+
+### CI
+- `.github/workflows/ci.yml` runs the codec test and compiles both test devices on pull requests and on `main`
 
 ### Type Checking
 - Run type checking: `uv run pyright` (configured with relaxed rules in pyproject.toml)
@@ -52,7 +62,7 @@ The component extends `climate_ir::ClimateIR` base class and implements the YKH5
 - Packages the component for distribution
 - Includes C++ source files in wheel
 - Configured for Python 3.12+
-- ESPHome 2025.6.1+ dependency
+- ESPHome 2026.12.0+ dependency (`uv.lock` pins 2026.12.1)
 
 ## Component Usage
 
