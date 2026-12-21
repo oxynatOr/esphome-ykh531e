@@ -21,6 +21,16 @@ jobs:
       - uses: actions/checkout@v7
       - run: docker run --rm --entrypoint sh -v "$PWD:/src:ro" "$ESPHOME_IMAGE" /src/tests/run.sh
 
+  types:
+    name: Type check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: >-
+          docker run --rm --entrypoint sh -v "$PWD:/src:ro" "$ESPHOME_IMAGE"
+          -c "cp -r /src /build && cd /build && uv pip install -q --target /pyright pyright
+          && PYTHONPATH=/pyright python -m pyright"
+
   compile:
     name: Compile ${{ matrix.config }}
     runs-on: ubuntu-latest

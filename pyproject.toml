@@ -34,3 +34,7 @@ reportUnknownVariableType = false
 reportUnknownMemberType = false
 reportGeneralTypeIssues = false
 reportArgumentType = false
+
+# The component folder as root, so that the local esphome/ folder does not hide the installed package
+[[tool.pyright.executionEnvironments]]
+root = "esphome/components"

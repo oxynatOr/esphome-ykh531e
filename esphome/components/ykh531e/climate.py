@@ -3,6 +3,8 @@ from esphome.components import climate_ir
 import esphome.config_validation as cv
 from esphome.const import CONF_SUPPORTS_HEAT, CONF_USE_FAHRENHEIT
 
+CONF_SUPPORTS_HEAT_COOL = "supports_heat_cool"
+
 AUTO_LOAD = ["climate_ir"]
 CODEOWNERS = ["@smazurov"]
 
@@ -16,6 +18,10 @@ CONFIG_SCHEMA = cv.All(
         {
             # Experimental and missing on cooling-only units, so opt-in (climate_ir defaults to true)
             cv.Optional(CONF_SUPPORTS_HEAT, default=False): cv.boolean,
+            # climate_ir accepts this option, but traits() never offers the mode
+            cv.Optional(CONF_SUPPORTS_HEAT_COOL): cv.invalid(
+                "This unit has no heat_cool mode, its own automatic mode is always offered as 'auto'"
+            ),
             cv.Optional(CONF_USE_FAHRENHEIT, default=False): cv.boolean,
         }
     ),

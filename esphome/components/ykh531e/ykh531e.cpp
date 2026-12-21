@@ -1,5 +1,6 @@
 #include "ykh531e.h"
 #include "esphome/core/log.h"
+#include <algorithm>
 #include <cmath>
 
 namespace esphome
@@ -12,30 +13,17 @@ namespace esphome
     namespace
     {
 
-    uint8_t encode_temperature_celsius(float temperature)
-    {
-      if (temperature > YKH531E_TEMP_MAX)
-      {
-        return YKH531E_TEMP_MAX - 8;
-      }
-      if (temperature < YKH531E_TEMP_MIN)
-      {
-        return YKH531E_TEMP_MIN - 8;
-      }
-      return (uint8_t)roundf(temperature - 8);
-    }
+    // The encoders expect a temperature that transmit_state() has already limited to the valid range
+    uint8_t encode_temperature_celsius(float temperature) { return (uint8_t)roundf(temperature - 8); }
 
     float decode_temperature_celsius(uint8_t encoded_temperature) { return encoded_temperature + 8.0f; }
+
+    constexpr float fahrenheit_to_celsius(int temp_f) { return (temp_f - 32) * 5.0f / 9.0f; }
 
     uint8_t encode_temperature_fahrenheit(float temperature_c)
     {
       // Convert Celsius to Fahrenheit and apply offset for protocol
       float temp_f = temperature_c * 9.0f / 5.0f + 32.0f;
-      // Clamp to valid Fahrenheit range (60-90°F)
-      if (temp_f > YKH531E_TEMP_MAX_F)
-        temp_f = YKH531E_TEMP_MAX_F;
-      if (temp_f < YKH531E_TEMP_MIN_F)
-        temp_f = YKH531E_TEMP_MIN_F;
       return (uint8_t)roundf(temp_f) + 8; // Apply +8 offset for protocol encoding
     }
 
@@ -69,6 +57,14 @@ namespace esphome
 
       // byte2: 5 unknown bits and horizontal swing. 0 would mean "on", so always send "off" like the remote
       ir_message[2] = static_cast<uint8_t>(YKH531E_SWING_HORIZONTAL_OFF << 5);
+
+      // Limit the target itself, so that the published state matches what is sent. The Fahrenheit range
+      // (60-90°F) is slightly wider than 16-32°C.
+      this->target_temperature =
+          this->transmit_fahrenheit_
+              ? std::clamp(this->target_temperature, fahrenheit_to_celsius(YKH531E_TEMP_MIN_F),
+                           fahrenheit_to_celsius(YKH531E_TEMP_MAX_F))
+              : std::clamp(this->target_temperature, YKH531E_TEMP_MIN, YKH531E_TEMP_MAX);
 
       // Set temperature based on mode
       // Fan-only mode has the temperature field set to 0; all other modes send the target
@@ -351,7 +347,7 @@ namespace esphome
             int temp_f = raw_f - 8;
             temp_valid = temp_f >= YKH531E_TEMP_MIN_F && temp_f <= YKH531E_TEMP_MAX_F;
             // Do not round: whole degrees Celsius would turn 74°F into 73°F on the next transmit
-            temp_c = (temp_f - 32) * 5.0f / 9.0f;
+            temp_c = fahrenheit_to_celsius(temp_f);
             ESP_LOGV(TAG, "Temperature: %d°F = %.1f°C", temp_f, temp_c);
           }
           else

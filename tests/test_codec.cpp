@@ -142,6 +142,28 @@ static void test_fahrenheit_out_of_range_is_ignored() {
   }
 }
 
+// The entity must show what was sent
+static void test_target_is_limited() {
+  for (auto mode : {CLIMATE_MODE_COOL, CLIMATE_MODE_FAN_ONLY})
+    for (bool fahrenheit : {false, true})
+      for (float target : {-10.0f, 5.0f, 40.0f, 200.0f}) {
+        TestClimate climate;
+        climate.set_fahrenheit(fahrenheit);
+        climate.mode = mode;
+        climate.target_temperature = target;
+        const Frame frame = climate.send();
+        const bool low = target < 16.0f;
+        const float expected = fahrenheit ? ((low ? 60 : 90) - 32) * 5.0f / 9.0f : (low ? 16.0f : 32.0f);
+        CHECK(std::fabs(climate.target_temperature - expected) < 0.01f, "%.0f became %.2f", target,
+              climate.target_temperature);
+        if (mode == CLIMATE_MODE_FAN_ONLY)
+          continue;
+        const int sent = fahrenheit ? (frame[10] >> 1) - 8 : (frame[1] >> 3) + 8;
+        const int expected_sent = fahrenheit ? (low ? 60 : 90) : (low ? 16 : 32);
+        CHECK(sent == expected_sent, "%.0f was sent as %d", target, sent);
+      }
+}
+
 static void test_invalid_frames_change_nothing() {
   const Frame good = with_checksum({0xC3, 0x67, 0xE0, 0, 0x20, 0, 0x20, 0, 0, 0x20, 0, 0, 0});
   Frame bad_checksum = good;
@@ -168,6 +190,7 @@ int main() {
   test_round_trip();
   test_fahrenheit_is_kept();
   test_fahrenheit_out_of_range_is_ignored();
+  test_target_is_limited();
   test_invalid_frames_change_nothing();
   printf(failures == 0 ? "All codec tests passed\n" : "%d checks failed\n", failures);
   return failures == 0 ? 0 : 1;

@@ -72,7 +72,7 @@ The frame bits the component does not know are sent as 0. Horizontal swing (byte
 ## What you need
 
 - An air conditioner with the **YK-H/531E** remote.
-- An **ESP32** with an **IR LED** and a driver for it (`remote_transmitter`). An **IR receiver** is optional (`remote_receiver`).
+- An **ESP32** or **ESP8266** with an **IR LED** and a driver for it (`remote_transmitter`). An **IR receiver** is optional (`remote_receiver`).
 - **ESPHome** 2026.12.0 or newer, or the ESPHome Docker image.
 
 
@@ -139,7 +139,7 @@ climate:
 All other options of an ESPHome `climate` are available too.
 
 > [!NOTE]
-> `auto` is the unit's own automatic mode. ESPHome's `heat_cool` mode is not offered.
+> `auto` is the unit's own automatic mode. ESPHome's `heat_cool` mode is not offered, and `supports_heat_cool` is rejected.
 
 
 ## Compatibility
@@ -160,7 +160,7 @@ ESPHome caches Git sources for one day. If you follow the default branch and wan
 ```bash
 uv sync                                       # install dependencies
 uv run esphome compile test_device.yaml       # compile the test configuration
-uv run pyright                                # type check
+uv run --with pyright pyright                 # type check
 sh tests/run.sh                               # test the encoder and decoder, needs only g++
 ```
 

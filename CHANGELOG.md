@@ -10,12 +10,15 @@
   It was sent as 0, which means on. Not yet confirmed on a real unit.
 - Receive: ignore frames with a mode that is disabled by `supports_cool` or
   `supports_heat`, and check the frame length before looking for an inverted signal.
+- A target temperature outside the range is now limited in the entity too, not only in the
+  frame, so the shown value is the one that was sent.
 - Dry mode now sends and reads the target temperature; only fan-only sends 0.
 
 ### Changed
 
 - **Breaking:** `supports_heat` is now `false` by default, because heat mode is experimental
   and missing on cooling-only units. Set `supports_heat: true` if your unit can heat.
+- `supports_heat_cool` is rejected with an explanation; it was accepted and had no effect.
 - Receive: a frame with a disabled mode is now logged as a warning that names the option.
 - Require ESPHome 2026.12.0 or newer (was 2025.11.0); older versions are rejected when the
   configuration is validated. The locked ESPHome is 2026.12.1. The
@@ -28,7 +31,8 @@
 ### Development
 
 - Add a host test for the IR encoder and decoder (`tests/run.sh`).
-- Add a GitHub Actions workflow with the codec test and both test builds.
+- Add a GitHub Actions workflow with the codec test, the type check and both test builds.
+- Fix the pyright import error caused by the local `esphome/` folder.
 - README and `test_device.yaml`: set `inverted: true` on the receiver pin.
 
 ## [2.0.1](https://github.com/smazurov/esphome-ykh531e/releases/tag/v2.0.1)
@@ -48,7 +52,7 @@
 
 No climate YAML changes are required. For default-branch sources, temporarily set
 `refresh: 0s` to fetch the fix before rebuilding, or pin `@v2.0.1`. See the
-[upgrade instructions](README.md#compatibility-and-upgrades) and the
+[upgrade instructions](README.md#compatibility) and the
 [upstream API migration](https://github.com/esphome/esphome/pull/19580).
 
 ## [2.0.0](https://github.com/smazurov/esphome-ykh531e/releases/tag/v2.0.0)

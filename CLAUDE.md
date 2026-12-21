@@ -26,10 +26,10 @@ This is an ESPHome custom component for the YKH531E air conditioner remote contr
 - Run it after every change to `ykh531e.cpp` or `ykh531e.h`; it does not replace the compile of both test devices
 
 ### CI
-- `.github/workflows/ci.yml` runs the codec test and compiles both test devices on pull requests and on `main`
+- `.github/workflows/ci.yml` runs the codec test, the type check and compiles both test devices on pull requests and on `main`
 
 ### Type Checking
-- Run type checking: `uv run pyright` (configured with relaxed rules in pyproject.toml)
+- Run type checking: `uv run --with pyright pyright` (configured with relaxed rules in pyproject.toml)
 
 ## Architecture
 
@@ -58,9 +58,7 @@ The component extends `climate_ir::ClimateIR` base class and implements the YKH5
 - Sets up climate entity with component platform
 
 ### Build System
-- Uses Hatchling build backend
-- Packages the component for distribution
-- Includes C++ source files in wheel
+- `pyproject.toml` only manages the development environment; there is no build backend and no wheel. Users get the component through `external_components`
 - Configured for Python 3.12+
 - ESPHome 2026.12.0+ dependency (`uv.lock` pins 2026.12.1)
 
